@@ -1,6 +1,6 @@
 # Calculador del VCAP UPTC
 
-Página interactiva para estimar el **Valor del Crédito Académico de Posgrado** a partir de las 19 preguntas del instrumento MVV v5. Cada respuesta habilita un deslizable dentro de su rango. El nivel y la modalidad seleccionan la base del modelo financiero de 2026.
+Página interactiva para estimar el **Valor del Crédito Académico de Posgrado** a partir del instrumento MVV v5. Conserva 19 preguntas; P5 se adapta a actividades curriculares compartidas. Cada respuesta habilita un deslizable dentro de su rango. El nivel y la modalidad seleccionan la base del modelo financiero de 2026.
 
 ## Valores base
 
@@ -39,7 +39,23 @@ Son bases estimadas de 2026. No se aplica un IAEP de 2027 sin un parámetro apro
 
 Los rangos proceden de la tabla 3. Los puntajes iniciales son referencias de interfaz, ajustables en pasos de 0,1. El documento también habla de puntajes fijos; la instrucción del solicitante de usar deslizables prevalece para esta implementación. Los espacios de 0,1 entre rangos se conservan tal como están definidos en la tabla.
 
-El cálculo final requiere las 19 respuestas. No se reemplazan respuestas pendientes por supuestos ni se renormalizan los pesos. El caso neutro utiliza 3,0 en todas las preguntas y produce un VCAP igual a la base seleccionada.
+### P5 Actividades curriculares compartidas
+
+Desde el 23 de noviembre de 2026, P5 pregunta: «¿Qué proporción de las actividades curriculares del programa se comparte con otros programas mediante grupos y docencia conjuntos?». Se estima la proporción por créditos del plan de estudios con oferta y docencia conjuntas. Estos umbrales son una propuesta de valoración solicitada para el calculador; no proceden de la rúbrica original del Word.
+
+| Respuesta | Proporción compartida | Rango de puntaje | Puntaje inicial |
+| --- | --- | --- | ---: |
+| 1 · Muy alta integración | 60 % o más | 1,0–1,5 | 1,3 |
+| 2 · Alta integración | 40 % a menos de 60 % | 1,6–2,1 | 1,9 |
+| 3 · Integración media | 20 % a menos de 40 % | 2,2–2,8 | 2,5 |
+| 4 · Baja integración | Más de 0 % y menos de 20 % | 2,9–3,5 | 3,2 |
+| 5 · Sin integración | 0 % | 3,6–5,0 | 4,3 |
+
+Más actividades compartidas implica menor puntaje de P5 y menor VCAP, manteniendo iguales las demás respuestas. P5 conserva el peso del 6 % en x. Las otras 18 preguntas mantienen los rangos generales. La adaptación está en `data/rubric-overrides.json` y el extractor la aplica al reconstruir `data/modelo.json`.
+
+La nueva P5 tiene revisión 2. Al recuperar un borrador anterior se conservan las otras 18 respuestas y se deja P5 pendiente de revisión, para no interpretar la respuesta sobre docencia externa como si tratara de actividades compartidas.
+
+El cálculo final requiere las 19 respuestas. No se reemplazan respuestas pendientes por supuestos ni se renormalizan los pesos. El caso neutro utiliza 3,0 en todas las preguntas y produce un VCAP igual a la base seleccionada; en P5 selecciona la opción 4, cuyo rango contiene 3,0.
 
 ## Uso y desarrollo
 

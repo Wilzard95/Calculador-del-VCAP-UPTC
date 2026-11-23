@@ -1,4 +1,5 @@
 /* Identidad institucional: arte original de la UPTC y fotografías de su campus. */
+.question-help { font-size: 12px; line-height: 1.65; margin: -5px 0 17px; color: var(--muted); }
 .scale-labels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 4px; }
 .scale-neutral { text-align: center; }
 .scale-neutral > span { display: block; }

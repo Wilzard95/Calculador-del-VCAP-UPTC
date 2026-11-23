@@ -15,7 +15,7 @@ GROUPS = [
     ("E", "Estudiantes", 30, "Demanda, matrícula y apertura de cohortes del programa.",
      ["Tendencia de la matrícula", "Demanda por cupo", "Meta de matrícula", "Apertura de cohortes"]),
     ("P", "Profesores", 30, "Disponibilidad, especialización y costos de la estructura docente.",
-     ["Carga cubierta por planta", "Disponibilidad de perfiles", "Costo docente comparado", "Docencia especializada", "Docencia externa"]),
+     ["Carga cubierta por planta", "Disponibilidad de perfiles", "Costo docente comparado", "Docencia especializada", "Actividades curriculares compartidas"]),
 ]
 
 with ZipFile(ROOT / "MVV_v5_UPTC.docx") as archive:
@@ -37,14 +37,19 @@ for table in document.findall(".//w:tbl", NS):
             "source": re.sub(r"\s+", " ", cells[2]).strip(),
         }
 
+overrides = json.loads((ROOT / "data/rubric-overrides.json").read_text(encoding="utf-8"))
+for code, override in overrides.items():
+    questions[code].update(override)
+
 model = {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "baseYear": 2026,
     "currency": "COP",
     "sources": {
         "rubric": "MVV_v5_UPTC.docx · tablas 2 y 3 y numerales 3.1 a 3.4",
         "base": "Documento Técnico Acuerdo Financiero · figura 10 · base estimada 2026",
         "interpretation": "Rangos de la tabla 3, con selección de puntaje en pasos de 0,1 por instrucción del solicitante. Esta instrucción prevalece sobre las referencias contradictorias a puntajes fijos del documento.",
+        "adaptation": "P5 fue sustituida por actividades curriculares compartidas, con porcentajes estimados y rangos propios, por instrucción del solicitante el 23 de noviembre de 2026. Las otras 18 preguntas conservan el instrumento MVV v5.",
     },
     "levels": [
         {"id": "especializacion", "label": "Especialización", "bases": {"presencial": 450000, "hibrida": 382500, "virtual": 315000}},

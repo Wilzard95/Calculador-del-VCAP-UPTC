@@ -1,0 +1,23 @@
+{
+  "P5": {
+    "revision": 2,
+    "title": "Actividades curriculares compartidas",
+    "text": "¿Qué proporción de las actividades curriculares del programa se comparte con otros programas mediante grupos y docencia conjuntos?",
+    "help": "Estima la proporción sobre el total de créditos del plan de estudios. Cuenta únicamente actividades con oferta conjunta que permitan compartir la docencia. A mayor proporción compartida, menor puntaje y menor aporte al valor del crédito. Los porcentajes son rangos estimados para esta valoración.",
+    "options": [
+      "Muy alta integración: 60 % o más de los créditos corresponde a actividades curriculares compartidas.",
+      "Alta integración: entre 40 % y menos de 60 % de los créditos corresponde a actividades curriculares compartidas.",
+      "Integración media: entre 20 % y menos de 40 % de los créditos corresponde a actividades curriculares compartidas.",
+      "Baja integración: más de 0 % y menos de 20 % de los créditos corresponde a actividades curriculares compartidas.",
+      "Sin integración: 0 % de los créditos; el programa no tiene actividades curriculares compartidas."
+    ],
+    "source": "Planes de estudio y créditos de las actividades compartidas, PAE, acuerdos entre programas y programación de grupos y docencia conjunta.",
+    "ranges": [
+      { "min": 1.0, "max": 1.5, "initial": 1.3 },
+      { "min": 1.6, "max": 2.1, "initial": 1.9 },
+      { "min": 2.2, "max": 2.8, "initial": 2.5 },
+      { "min": 2.9, "max": 3.5, "initial": 3.2 },
+      { "min": 3.6, "max": 5.0, "initial": 4.3 }
+    ]
+  }
+}

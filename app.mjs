@@ -1,4 +1,4 @@
-import { calculate, cleanState, validAnswer } from './engine.mjs';
+import { calculate, cleanState, createAnswer, rangesFor, validAnswer } from './engine.mjs';
 
 const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
@@ -16,6 +16,8 @@ async function initialize() {
     try { candidate = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
     catch { /* Un borrador dañado no impide iniciar una nueva evaluación. */ }
     state = cleanState(model, candidate);
+    const changedQuestions = model.groups.flatMap(g => g.questions).filter(q => candidate.answers?.[q.id]
+      && (candidate.answers[q.id].revision ?? 1) !== (q.revision ?? 1));
     $('#level').innerHTML = model.levels.map(l => `<option value="${l.id}">${escape(l.label)}</option>`).join('');
     $('#modality').innerHTML = model.modalities.map(m => `<option value="${m.id}">${escape(m.label)}</option>`).join('');
     const tabLabels = ['Programa', 'Mercado', 'Estudiantes', 'Profesores'];
@@ -28,6 +30,10 @@ async function initialize() {
     selectGroup(0, false);
     update();
     $('#application').hidden = false;
+    if (changedQuestions.length) {
+      save();
+      toast(`${changedQuestions.map(q => q.id).join(', ')} se actualizó. Vuelve a responder la pregunta de actividades compartidas; las demás respuestas se conservaron.`);
+    }
   } catch (error) {
     $('#load-error').hidden = false;
     $('#load-error').textContent = 'No fue posible cargar el calculador. Recarga la página para volver a intentarlo. Si abriste el archivo directamente, utiliza la versión publicada o el servidor local indicado en el proyecto.';
@@ -37,8 +43,8 @@ async function initialize() {
 
 function questionMarkup(group, question) {
   const id = question.id;
-  return `<article class="question-card" id="question-${id}"><div class="question-meta"><span class="question-code">${id}</span><span class="question-weight">Peso en x: ${number(group.weight / group.questions.length, 1)} %</span></div><fieldset><legend>${escape(question.text)}</legend><div class="options">${question.options.map((text, index) => {
-    const range = model.ranges[index];
+  return `<article class="question-card" id="question-${id}"><div class="question-meta"><span class="question-code">${id}</span><span class="question-weight">Peso en x: ${number(group.weight / group.questions.length, 1)} %</span></div><fieldset><legend>${escape(question.text)}</legend>${question.help ? `<p class="question-help">${escape(question.help)}</p>` : ''}<div class="options">${question.options.map((text, index) => {
+    const range = rangesFor(model, question)[index];
     return `<label class="option" for="${id}-option-${index + 1}"><input type="radio" name="${id}" id="${id}-option-${index + 1}" value="${index + 1}" data-question="${id}"><span class="option-copy">${escape(text)}</span><span class="option-range" aria-label="Rango de puntaje ${number(range.min, 1)} a ${number(range.max, 1)}">${number(range.min, 1)}–${number(range.max, 1)}</span></label>`;
   }).join('')}</div></fieldset><div class="slider-area locked" id="slider-area-${id}"><div class="slider-head"><label for="score-${id}" id="slider-label-${id}">Elige una respuesta para habilitar el puntaje</label><output class="score-output" id="output-${id}" for="score-${id}">—</output></div><input class="slider-range" id="score-${id}" type="range" min="1" max="5" step="0.1" value="3" disabled data-score="${id}" aria-describedby="endpoints-${id}"><div class="range-endpoints" id="endpoints-${id}"><span id="min-${id}">Mínimo</span><span id="max-${id}">Máximo</span></div></div><details class="evidence"><summary>Fuente de verificación y soporte</summary><p>${escape(question.source)}</p><label for="evidence-${id}">Anota la referencia o el criterio de valoración (opcional)</label><textarea id="evidence-${id}" data-evidence="${id}" maxlength="1500" rows="2" placeholder="Documento, fecha, indicador o justificación del puntaje…"></textarea></details></article>`;
 }
@@ -66,7 +72,7 @@ function bindEvents() {
     if (!id) return;
     const option = Number(event.target.value);
     const previousEvidence = state.answers[id]?.evidence || $(`#evidence-${id}`).value;
-    state.answers[id] = { option, score: model.ranges[option - 1].initial, evidence: previousEvidence };
+    state.answers[id] = createAnswer(model, id, option, previousEvidence);
     syncQuestion(id); save(); update();
   });
   $('#question-panels').addEventListener('input', event => {
@@ -74,7 +80,7 @@ function bindEvents() {
     const evidenceId = event.target.dataset.evidence;
     if (id && state.answers[id]) {
       const answer = { ...state.answers[id], score: Number(event.target.value) };
-      if (!validAnswer(model, answer)) return;
+      if (!validAnswer(model, answer, id)) return;
       state.answers[id] = answer;
       syncSliderText(id); save(); update();
     }
@@ -99,11 +105,14 @@ function bindEvents() {
   }));
   $('#neutral-example').addEventListener('click', () => {
     const action = () => {
-      for (const question of model.groups.flatMap(g => g.questions)) state.answers[question.id] = { option: 3, score: 3, evidence: '' };
+      for (const question of model.groups.flatMap(g => g.questions)) {
+        const option = rangesFor(model, question).findIndex(range => range.min <= 3 && range.max >= 3) + 1;
+        state.answers[question.id] = { ...createAnswer(model, question, option), score: 3 };
+      }
       syncForm(); save(); update(); selectGroup(0);
       toast('Caso neutro: x = 3,00 · factor = 1,000 · VCAP igual al valor base.');
     };
-    if (Object.keys(state.answers).length) confirmAction('¿Cargar el caso neutro?', 'Se sustituirán tus respuestas por la opción 3 y un puntaje de 3,0 en las 19 preguntas. Se conservarán el nombre, el nivel y la modalidad.', action);
+    if (Object.keys(state.answers).length) confirmAction('¿Cargar el caso neutro?', 'Se sustituirán tus respuestas por un puntaje de 3,0 en las 19 preguntas, seleccionando en cada una la opción cuyo rango contiene ese valor. Se conservarán el nombre, el nivel y la modalidad.', action);
     else action();
   });
   $('#confirm-dialog').addEventListener('close', () => {
@@ -129,7 +138,7 @@ function syncQuestion(id) {
   $(`#slider-area-${id}`).classList.toggle('locked', !answer);
   $(`#evidence-${id}`).value = answer?.evidence || '';
   if (answer) {
-    const range = model.ranges[answer.option - 1];
+    const range = rangesFor(model, id)[answer.option - 1];
     // Restablecer límites antes del valor evita que el navegador lo recorte con el rango anterior.
     slider.min = 1; slider.max = 5;
     slider.min = range.min; slider.max = range.max; slider.value = answer.score;
@@ -143,8 +152,8 @@ function syncSliderText(id) {
   $(`#slider-label-${id}`).textContent = answer ? `Puntaje de ${id} · opción ${answer.option}` : 'Elige una respuesta para habilitar el puntaje';
   $(`#output-${id}`).textContent = answer ? number(answer.score, 1) : '—';
   slider.setAttribute('aria-valuetext', answer ? `${number(answer.score, 1)} puntos` : 'Pendiente de respuesta');
-  $(`#min-${id}`).textContent = answer ? `${number(model.ranges[answer.option - 1].min, 1)} · mínimo` : 'Mínimo';
-  $(`#max-${id}`).textContent = answer ? `${number(model.ranges[answer.option - 1].max, 1)} · máximo` : 'Máximo';
+  $(`#min-${id}`).textContent = answer ? `${number(rangesFor(model, id)[answer.option - 1].min, 1)} · mínimo` : 'Mínimo';
+  $(`#max-${id}`).textContent = answer ? `${number(rangesFor(model, id)[answer.option - 1].max, 1)} · máximo` : 'Máximo';
 }
 
 function selectGroup(index, scroll = true) {
@@ -211,9 +220,9 @@ function updateAudit() {
 function review() {
   const result = calculate(model, state);
   if (!result.complete) {
-    const groupIndex = model.groups.findIndex(g => g.questions.some(q => !validAnswer(model, state.answers[q.id])));
+    const groupIndex = model.groups.findIndex(g => g.questions.some(q => !validAnswer(model, state.answers[q.id], q)));
     selectGroup(groupIndex, false);
-    const question = model.groups[groupIndex].questions.find(q => !validAnswer(model, state.answers[q.id]));
+    const question = model.groups[groupIndex].questions.find(q => !validAnswer(model, state.answers[q.id], q));
     $(`#question-${question.id}`).scrollIntoView({ behavior: 'auto', block: 'center' });
     $(`#${question.id}-option-1`).focus({ preventScroll: true });
     toast(`Completa las ${result.total - result.answered} preguntas pendientes. La primera es ${question.id}.`);
@@ -232,9 +241,9 @@ function download() {
     program: { name: state.name, level: state.level, modality: state.modality, procedure: state.procedure },
     result,
     matrix: model.groups.flatMap(group => group.questions.map(q => ({
-      question: q.id, text: q.text, variable: group.id, variableWeight: group.weight,
+      question: q.id, text: q.text, revision: q.revision ?? 1, variable: group.id, variableWeight: group.weight,
       option: state.answers[q.id].option, response: q.options[state.answers[q.id].option - 1],
-      range: model.ranges[state.answers[q.id].option - 1], score: state.answers[q.id].score,
+      range: rangesFor(model, q)[state.answers[q.id].option - 1], score: state.answers[q.id].score,
       questionWeight: group.weight / group.questions.length,
       contribution: state.answers[q.id].score * group.weight / (100 * group.questions.length),
       suggestedSource: q.source, evidence: state.answers[q.id].evidence,

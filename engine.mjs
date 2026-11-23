@@ -1,7 +1,23 @@
 // El cálculo se conserva sin redondeos intermedios. Solo el VCAP final se redondea al peso.
-export function validAnswer(model, answer) {
+function resolveQuestion(model, question) {
+  return typeof question === 'string' ? model.groups.flatMap(group => group.questions).find(q => q.id === question) : question;
+}
+
+export function rangesFor(model, question) {
+  return resolveQuestion(model, question)?.ranges ?? model.ranges;
+}
+
+export function createAnswer(model, question, option, evidence = '') {
+  const definition = resolveQuestion(model, question);
+  return { option, score: rangesFor(model, definition)[option - 1].initial, evidence,
+    revision: definition?.revision ?? 1 };
+}
+
+export function validAnswer(model, answer, question) {
   if (!answer || !Number.isInteger(answer.option) || answer.option < 1 || answer.option > 5) return false;
-  const range = model.ranges[answer.option - 1];
+  const definition = resolveQuestion(model, question);
+  if ((answer.revision ?? 1) !== (definition?.revision ?? 1)) return false;
+  const range = rangesFor(model, definition)[answer.option - 1];
   return typeof answer.score === 'number' && Number.isFinite(answer.score)
     && answer.score >= range.min && answer.score <= range.max
     && Math.abs(answer.score * 10 - Math.round(answer.score * 10)) < 1e-7;
@@ -16,7 +32,7 @@ export function calculate(model, state) {
   const base = model.levels.find(level => level.id === state.level)?.bases[state.modality] ?? null;
   let weightedUnits = 0;
   const groups = model.groups.map(group => {
-    const answers = group.questions.map(q => state.answers?.[q.id]).filter(a => validAnswer(model, a));
+    const answers = group.questions.filter(q => validAnswer(model, state.answers?.[q.id], q)).map(q => state.answers[q.id]);
     const complete = answers.length === group.questions.length;
     const scoreTenths = answers.reduce((sum, a) => sum + Math.round(a.score * 10), 0);
     // Pesos por pregunta expresados en milésimas: 40, 40, 75 y 60.
@@ -50,9 +66,10 @@ export function cleanState(model, candidate = {}) {
   };
   for (const question of model.groups.flatMap(g => g.questions)) {
     const answer = candidate.answers?.[question.id];
-    if (validAnswer(model, answer)) state.answers[question.id] = {
+    if (validAnswer(model, answer, question)) state.answers[question.id] = {
       option: answer.option, score: answer.score,
       evidence: typeof answer.evidence === 'string' ? answer.evidence.slice(0, 1500) : '',
+      revision: question.revision ?? 1,
     };
   }
   return state;
