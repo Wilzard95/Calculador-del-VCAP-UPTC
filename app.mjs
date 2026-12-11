@@ -7,6 +7,7 @@ const number = (value, digits = 2) => new Intl.NumberFormat('es-CO', { minimumFr
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STORAGE_KEY = 'uptc-vcap-evaluacion-v1';
 let model, state, active = 0, toastTimer, pendingAction = null;
+let printAuditWasOpen = null;
 
 async function initialize() {
   try {
@@ -96,10 +97,14 @@ function bindEvents() {
   $('#download').addEventListener('click', download);
   $('#print').addEventListener('click', () => {
     if (!calculate(model, state).complete) return;
-    $('#audit-details').open = true;
+    preparePrint();
     window.print();
   });
-  window.addEventListener('beforeprint', () => { $('#audit-details').open = true; });
+  window.addEventListener('beforeprint', preparePrint);
+  window.addEventListener('afterprint', () => {
+    if (printAuditWasOpen !== null) $('#audit-details').open = printAuditWasOpen;
+    printAuditWasOpen = null;
+  });
   $('#reset').addEventListener('click', () => confirmAction('¿Iniciar una nueva evaluación?', 'Se borrarán el nombre, las respuestas y los soportes guardados en este navegador.', () => {
     state = cleanState(model); syncForm(); save(); update(); selectGroup(0);
     $('#program-name').focus(); toast('Evaluación reiniciada.');
@@ -260,6 +265,22 @@ function download() {
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('Evaluación descargada con las 19 respuestas y el detalle del cálculo.');
+}
+
+function preparePrint() {
+  if (!model || !state) return;
+  if (printAuditWasOpen === null) printAuditWasOpen = $('#audit-details').open;
+  $('#audit-details').open = true;
+  $('#print-program-name').textContent = state.name.trim() || 'Programa sin nombre';
+  const metadata = [
+    ['Nivel de formación', model.levels.find(l => l.id === state.level).label],
+    ['Modalidad', model.modalities.find(m => m.id === state.modality).label],
+    ['Situación', state.procedure === 'nuevo' ? 'Creación de programa (PAES)' : 'Programa existente'],
+    ['Vigencia del VBCI', String(model.baseYear)],
+  ];
+  $('#print-program-data').innerHTML = metadata.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('');
+  const date = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date());
+  $('#print-generated').textContent = `Generado el ${date} (hora de Colombia). Modelo ${model.version}.`;
 }
 
 function save() {

@@ -9,6 +9,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./branding.css">
+  <link rel="stylesheet" href="./print.css">
   <link rel="preload" as="image" href="./assets/campus-tunja.jpg">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -44,6 +45,16 @@
         <div class="base-strip"><span>Valor base institucional <abbr title="Valor Base del Crédito Académico Institucional">VBCI</abbr></span><strong id="base-inline">—</strong><small>COP / crédito</small></div>
       </section>
       <div class="workspace">
+        <section class="print-only print-cover" aria-label="Datos del reporte PDF">
+          <p class="eyebrow">REPORTE DE ESTIMACIÓN</p>
+          <h1>Valoración del crédito académico</h1>
+          <p class="print-program-name" id="print-program-name"></p>
+          <dl class="print-program-data" id="print-program-data"></dl>
+          <p class="print-generated" id="print-generated"></p>
+          <div class="print-method"><h2>Cómo se obtiene el valor</h2><p>VCAP = VBCI × g(x)</p><p>El puntaje compuesto combina cuatro variables:</p><dl><div><dt>CP · Características del programa</dt><dd>20 %</dd></div><div><dt>C · Competencia de mercado</dt><dd>20 %</dd></div><div><dt>E · Estudiantes</dt><dd>30 %</dd></div><div><dt>P · Profesores</dt><dd>30 %</dd></div></dl></div>
+          <p class="print-projection">VBCI proyectados a 2027: referencia de 2025 × 1,08 (2026) × 1,06 (2027). Aumento acumulado: 14,48 %. Solo el VCAP final se redondea al peso.</p>
+          <p class="print-annex-note">Las páginas siguientes incluyen las 19 respuestas, sus puntajes, pesos, aportes y los comentarios de soporte registrados.</p>
+        </section>
         <div class="questionnaire">
           <div class="evaluation-heading"><div class="section-title"><span class="step-number">02</span><div><h2>Evalúa las variables</h2><p>Elige una respuesta y ajusta su puntaje dentro del rango.</p></div></div><button id="neutral-example" class="text-button" type="button">Probar caso neutro <span aria-hidden="true">↗</span></button></div>
           <div id="group-tabs" class="group-tabs" role="tablist" aria-label="Variables de evaluación"></div>

@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mime = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const allowed = new Set(['index.html', 'styles.css', 'branding.css', 'app.mjs', 'engine.mjs', 'favicon.svg', 'data/modelo.json', 'assets/uptc.svg', 'assets/posgrados-banner.png', 'assets/planeacion.svg', 'assets/vafi.svg', 'assets/campus-tunja.jpg', 'assets/campus-central.jpg']);
+const allowed = new Set(['index.html', 'styles.css', 'branding.css', 'print.css', 'app.mjs', 'engine.mjs', 'favicon.svg', 'data/modelo.json', 'assets/uptc.svg', 'assets/posgrados-banner.png', 'assets/planeacion.svg', 'assets/vafi.svg', 'assets/campus-tunja.jpg', 'assets/campus-central.jpg']);
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
