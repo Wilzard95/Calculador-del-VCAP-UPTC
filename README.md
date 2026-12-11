@@ -1,18 +1,22 @@
 # Calculador del VCAP UPTC
 
-Página interactiva para estimar el **Valor del Crédito Académico de Posgrado** a partir del instrumento MVV v5. Conserva 19 preguntas; P5 se adapta a actividades curriculares compartidas. Cada respuesta habilita un deslizable dentro de su rango. El nivel y la modalidad seleccionan la base del modelo financiero de 2026.
+Página interactiva para estimar el **Valor del Crédito Académico de Posgrado** a partir del instrumento MVV v5. Conserva 19 preguntas; P5 se adapta a actividades curriculares compartidas. Cada respuesta habilita un deslizable dentro de su rango. El nivel y la modalidad seleccionan el VBCI proyectado a 2027.
 
 ## Valores base
 
-Valores en pesos colombianos, tomados de la figura 10 del Documento Técnico Acuerdo Financiero.
+Valores en pesos colombianos para 2027. Se toman las referencias de la figura 10 del Documento Técnico Acuerdo Financiero, aclaradas como datos de 2025 por el solicitante, y se incrementan sucesivamente un 8 % para 2026 y un 6 % para 2027.
 
 | Nivel | Presencial | Híbrida | Virtual |
 | --- | ---: | ---: | ---: |
-| Especialización | $450.000 | $382.500 | $315.000 |
-| Maestría | $630.000 | $535.500 | $441.000 |
-| Doctorado | $900.000 | $765.000 | $630.000 |
+| Especialización | $515.160 | $437.886 | $360.612 |
+| Maestría | $721.224 | $613.040,40 | $504.856,80 |
+| Doctorado | $1.030.320 | $875.772 | $721.224 |
 
-Son bases estimadas de 2026. No se aplica un IAEP de 2027 sin un parámetro aprobado. El ejemplo hipotético del instrumento no se utiliza como base.
+`VBCI 2027 = VBCI 2025 × 1,08 × 1,06 = VBCI 2025 × 1,1448`.
+
+El aumento acumulado es del **14,48 %**. Esta proyección provisional fue solicitada el 11 de diciembre de 2026. Se conservan los centavos de las bases; solo se redondea el VCAP final al peso. El ejemplo hipotético del instrumento no se utiliza como base.
+
+`data/modelo.json` conserva las nueve referencias originales en `levels[].referenceBases`, las tasas y vigencias en `baseUpdate`, y las bases actualizadas en `levels[].bases`. El extractor siempre parte de las referencias originales para evitar aplicar el incremento dos veces. Los borradores guardados conservan sus respuestas y comentarios; sus resultados se recalculan con los VBCI de 2027. Las descargas JSON nuevas incluyen la referencia de 2025 y los ajustes aplicados.
 
 ## Método
 
@@ -55,7 +59,7 @@ Más actividades compartidas implica menor puntaje de P5 y menor VCAP, mantenien
 
 La nueva P5 tiene revisión 2. Al recuperar un borrador anterior se conservan las otras 18 respuestas y se deja P5 pendiente de revisión, para no interpretar la respuesta sobre docencia externa como si tratara de actividades compartidas.
 
-El cálculo final requiere las 19 respuestas. No se reemplazan respuestas pendientes por supuestos ni se renormalizan los pesos. El caso neutro utiliza 3,0 en todas las preguntas y produce un VCAP igual a la base seleccionada; en P5 selecciona la opción 4, cuyo rango contiene 3,0.
+El cálculo final requiere las 19 respuestas. No se reemplazan respuestas pendientes por supuestos ni se renormalizan los pesos. El caso neutro utiliza 3,0 en todas las preguntas y produce un VCAP igual a la base seleccionada redondeada al peso; en P5 selecciona la opción 4, cuyo rango contiene 3,0.
 
 ## Uso y desarrollo
 

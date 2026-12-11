@@ -1,10 +1,25 @@
 {
-  "version": "1.1.0",
-  "baseYear": 2026,
+  "version": "1.2.0",
+  "baseYear": 2027,
+  "baseUpdate": {
+    "referenceYear": 2025,
+    "adjustments": [
+      {
+        "year": 2026,
+        "rate": 0.08
+      },
+      {
+        "year": 2027,
+        "rate": 0.06
+      }
+    ],
+    "cumulativeFactor": 1.1448,
+    "note": "Proyección solicitada el 11 de diciembre de 2026: datos base de 2025, incremento de 8 % para 2026 y luego de 6 % para 2027, sin redondeos intermedios."
+  },
   "currency": "COP",
   "sources": {
     "rubric": "MVV_v5_UPTC.docx · tablas 2 y 3 y numerales 3.1 a 3.4",
-    "base": "Documento Técnico Acuerdo Financiero · figura 10 · base estimada 2026",
+    "base": "Documento Técnico Acuerdo Financiero · figura 10 · datos base de 2025, según aclaración del solicitante. Proyección para 2027: VBCI 2025 × 1,08 × 1,06, por instrucción del 11 de diciembre de 2026.",
     "interpretation": "Rangos de la tabla 3, con selección de puntaje en pasos de 0,1 por instrucción del solicitante. Esta instrucción prevalece sobre las referencias contradictorias a puntajes fijos del documento.",
     "adaptation": "P5 fue sustituida por actividades curriculares compartidas, con porcentajes estimados y rangos propios, por instrucción del solicitante el 23 de noviembre de 2026. Las otras 18 preguntas conservan el instrumento MVV v5."
   },
@@ -13,6 +28,11 @@
       "id": "especializacion",
       "label": "Especialización",
       "bases": {
+        "presencial": 515160.0,
+        "hibrida": 437886.0,
+        "virtual": 360612.0
+      },
+      "referenceBases": {
         "presencial": 450000,
         "hibrida": 382500,
         "virtual": 315000
@@ -22,6 +42,11 @@
       "id": "maestria",
       "label": "Maestría",
       "bases": {
+        "presencial": 721224.0,
+        "hibrida": 613040.4,
+        "virtual": 504856.8
+      },
+      "referenceBases": {
         "presencial": 630000,
         "hibrida": 535500,
         "virtual": 441000
@@ -31,6 +56,11 @@
       "id": "doctorado",
       "label": "Doctorado",
       "bases": {
+        "presencial": 1030320.0,
+        "hibrida": 875772.0,
+        "virtual": 721224.0
+      },
+      "referenceBases": {
         "presencial": 900000,
         "hibrida": 765000,
         "virtual": 630000

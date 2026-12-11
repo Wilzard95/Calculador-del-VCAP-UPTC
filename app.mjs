@@ -2,6 +2,7 @@ import { calculate, cleanState, createAnswer, rangesFor, validAnswer } from './e
 
 const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
+const baseMoney = value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 const number = (value, digits = 2) => new Intl.NumberFormat('es-CO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STORAGE_KEY = 'uptc-vcap-evaluacion-v1';
@@ -23,7 +24,7 @@ async function initialize() {
     const tabLabels = ['Programa', 'Mercado', 'Estudiantes', 'Profesores'];
     $('#group-tabs').innerHTML = model.groups.map((g, i) => `<button class="group-tab" id="tab-${g.id}" role="tab" aria-controls="panel-${g.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-group="${i}"><span class="tab-code">${g.id}</span><span class="tab-copy"><b>${tabLabels[i]}</b><small id="tab-count-${g.id}">0 / ${g.questions.length}</small></span></button>`).join('');
     $('#question-panels').innerHTML = model.groups.map((group, i) => `<section id="panel-${group.id}" role="tabpanel" aria-labelledby="tab-${group.id}" tabindex="0" ${i ? 'hidden' : ''}>${group.questions.map(q => questionMarkup(group, q)).join('')}</section>`).join('');
-    $('#base-table').innerHTML = model.levels.map(l => `<tr><th scope="row">${escape(l.label)}</th>${model.modalities.map(m => `<td>${money(l.bases[m.id])}</td>`).join('')}</tr>`).join('');
+    $('#base-table').innerHTML = model.levels.map(l => `<tr><th scope="row">${escape(l.label)}</th>${model.modalities.map(m => `<td>${baseMoney(l.bases[m.id])}</td>`).join('')}</tr>`).join('');
     $('#group-scores').innerHTML = model.groups.map(g => `<div class="group-score" title="${escape(g.label)} · peso ${g.weight} %"><b>${g.id}</b><div class="track"><span id="track-${g.id}"></span></div><small id="average-${g.id}">— / 5</small></div>`).join('');
     bindEvents();
     syncForm();
@@ -178,8 +179,8 @@ function selectGroup(index, scroll = true) {
 
 function update() {
   const result = calculate(model, state);
-  $('#base-inline').textContent = money(result.base);
-  $('#summary-base').textContent = money(result.base);
+  $('#base-inline').textContent = baseMoney(result.base);
+  $('#summary-base').textContent = baseMoney(result.base);
   $('#result-program').textContent = state.name.trim() || 'Programa sin nombre';
   $('#completion-label').textContent = `${result.answered} / ${result.total}`;
   $('#completion-progress').value = result.answered;
@@ -190,7 +191,7 @@ function update() {
   $('#summary-factor').textContent = result.complete ? `${number(result.factor, 5)}×` : '—';
   $('#result-message').classList.toggle('adjusted', result.complete);
   $('#result-message').textContent = result.complete
-    ? Math.abs(result.change) < 1e-8 ? 'Punto neutro: el valor del crédito es igual a la base institucional.'
+    ? Math.abs(result.change) < 1e-8 ? 'Punto neutro: se aplica la base institucional, redondeada al peso.'
       : `${number(Math.abs(result.change), 2)} % ${result.change < 0 ? 'de descuento' : 'de incremento'} sobre el valor base institucional.`
     : `Faltan ${result.total - result.answered} preguntas para calcular el valor del crédito.`;
   $('#score-marker').hidden = !result.complete;
@@ -205,7 +206,7 @@ function update() {
   $('#download').disabled = !result.complete;
   $('#print').disabled = !result.complete;
   $('#report-identity').textContent = `${state.name.trim() || 'Programa sin nombre'} · ${model.levels.find(l => l.id === state.level).label} · ${model.modalities.find(m => m.id === state.modality).label} · ${state.procedure === 'nuevo' ? 'Creación (proyecciones)' : 'Programa existente'} · Base ${model.baseYear}`;
-  $('#report-summary').textContent = result.complete ? `${money(result.base)} × ${number(result.factor, 5)} = ${money(result.value)} COP por crédito. Puntaje x = ${number(result.score, 4)}. El cálculo utiliza la precisión completa; el valor final se redondea al peso.` : `${result.answered} de ${result.total} preguntas respondidas. El valor final se habilita al completar la evaluación.`;
+  $('#report-summary').textContent = result.complete ? `${baseMoney(result.base)} × ${number(result.factor, 5)} = ${money(result.value)} COP por crédito. Puntaje x = ${number(result.score, 4)}. El cálculo utiliza la precisión completa; el valor final se redondea al peso.` : `${result.answered} de ${result.total} preguntas respondidas. El valor final se habilita al completar la evaluación.`;
   updateAudit();
 }
 
@@ -237,6 +238,8 @@ function download() {
   if (!result.complete) return;
   const report = {
     title: 'Calculador del VCAP UPTC', modelVersion: model.version, baseYear: model.baseYear,
+    baseUpdate: model.baseUpdate,
+    referenceBase: model.levels.find(l => l.id === state.level).referenceBases[state.modality],
     exportedAt: new Date().toISOString(), currency: model.currency,
     program: { name: state.name, level: state.level, modality: state.modality, procedure: state.procedure },
     result,
@@ -249,7 +252,7 @@ function download() {
       suggestedSource: q.source, evidence: state.answers[q.id].evidence,
     }))),
     sources: model.sources,
-    note: 'Estimación técnica; requiere validación institucional. Base 2026, sin actualización IAEP posterior.',
+    note: `Estimación técnica; requiere validación institucional. VBCI proyectado a ${model.baseYear}: referencia 2025 × 1,08 (2026) × 1,06 (2027). Se conservan los centavos de la base y solo se redondea el VCAP final al peso.`,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' }));
   const link = document.createElement('a');

@@ -20,12 +20,21 @@ test('el instrumento mantiene 19 preguntas, 5 opciones y pesos que suman 100 %',
   assert.equal(model.groups.reduce((s, g) => s + g.weight, 0), 100);
 });
 
-test('las 9 bases corresponden a la figura 10 del modelo financiero', () => {
-  assert.deepEqual(model.levels.map(l => Object.values(l.bases)), [[450000, 382500, 315000], [630000, 535500, 441000], [900000, 765000, 630000]]);
+test('las 9 bases de 2025 se actualizan sucesivamente en 8 % para 2026 y 6 % para 2027', () => {
+  assert.equal(model.baseYear, 2027);
+  assert.equal(model.baseUpdate.referenceYear, 2025);
+  assert.deepEqual(model.baseUpdate.adjustments, [{ year: 2026, rate: 0.08 }, { year: 2027, rate: 0.06 }]);
+  assert.equal(model.baseUpdate.cumulativeFactor, 1.1448);
+  assert.deepEqual(model.levels.map(l => Object.values(l.referenceBases)), [[450000, 382500, 315000], [630000, 535500, 441000], [900000, 765000, 630000]]);
+  assert.deepEqual(model.levels.map(l => Object.values(l.bases)), [[515160, 437886, 360612], [721224, 613040.4, 504856.8], [1030320, 875772, 721224]]);
   for (const level of model.levels) for (const modality of model.modalities) {
+    // Cálculo independiente con los porcentajes enteros, sin sumar 8 + 6.
+    const expectedCents = level.referenceBases[modality.id] * 108 * 106 / 100;
+    assert.equal(Math.round(level.bases[modality.id] * 100), expectedCents);
     const result = calculate(model, scenario(3, level.id, modality.id));
     assert.equal(result.score, 3); assert.equal(result.factor, 1);
-    assert.equal(result.value, level.bases[modality.id]);
+    assert.equal(result.base, level.bases[modality.id]);
+    assert.equal(result.value, Math.round(level.bases[modality.id]));
   }
 });
 
@@ -35,7 +44,7 @@ test('g(x) cumple los extremos, el punto neutro y la continuidad', () => {
   assert.throws(() => adjustment(0)); assert.throws(() => adjustment(NaN)); assert.throws(() => adjustment(5.01));
   const low = calculate(model, scenario(1));
   const high = calculate(model, scenario(5));
-  assert.equal(low.value, 360000); assert.equal(high.value, 1125000);
+  assert.equal(low.value, 412128); assert.equal(high.value, 1287900);
   assert.equal(low.factor, 0.8); assert.equal(high.factor, 2.5);
 });
 
@@ -63,7 +72,7 @@ test('los pesos por pregunta son 4 %, 4 %, 7,5 % y 6 % sin renormalizar respuest
   state.answers.CP1 = { option: 4, score: 3.8 };
   const result = calculate(model, state);
   // 3 + 2*0,075 - 2*0,06 + 0,8*0,04 = 3,062.
-  assert.equal(result.score, 3.062); assert.equal(result.factor, 1.0465); assert.equal(result.value, 470925);
+  assert.equal(result.score, 3.062); assert.equal(result.factor, 1.0465); assert.equal(result.value, 539115);
   delete state.answers.C2;
   const partial = calculate(model, state);
   assert.equal(partial.complete, false); assert.equal(partial.answered, 18); assert.equal(partial.score, null); assert.equal(partial.value, null);
@@ -73,7 +82,10 @@ test('se calcula el factor con precisión completa y solo se redondea el valor f
   const state = scenario(3, 'maestria', 'hibrida');
   state.answers.E1 = { option: 4, score: 3.3 };
   const r = calculate(model, state);
-  assert.equal(r.score, 3.0225); assert.equal(r.factor, 1.016875); assert.equal(r.value, 544537);
+  assert.equal(r.base, 613040.4);
+  assert.equal(r.score, 3.0225); assert.equal(r.factor, 1.016875); assert.equal(r.value, 623385);
+  assert.equal(calculate(model, scenario(5, 'maestria', 'hibrida')).value, 1532601);
+  assert.equal(calculate(model, scenario(5, 'maestria', 'virtual')).value, 1262142);
 });
 
 test('los borradores inválidos no permiten calcular ni inyectar una base diferente', () => {
@@ -81,7 +93,7 @@ test('los borradores inválidos no permiten calcular ni inyectar una base difere
     answers: { CP1: { option: 1, score: 5 }, CP2: { option: 2, score: 2.4 }, FAKE: { option: 5, score: 5 } } });
   assert.equal(clean.name.length, 180); assert.equal(clean.level, 'especializacion'); assert.equal(clean.modality, 'presencial');
   assert.deepEqual(Object.keys(clean.answers), ['CP2']);
-  assert.equal(calculate(model, clean).base, 450000); assert.equal(calculate(model, clean).complete, false);
+  assert.equal(calculate(model, clean).base, 515160); assert.equal(calculate(model, clean).complete, false);
   assert.equal(calculate(model, scenario(3, 'falso')).value, null);
 });
 
@@ -108,8 +120,8 @@ test('más actividades compartidas reduce el VCAP manteniendo iguales las demás
     values.push(result.value);
   }
   for (let i = 1; i < values.length; i++) assert.ok(values[i] > values[i - 1]);
-  assert.ok(values[0] < 450000);
-  assert.ok(values[4] > 450000);
+  assert.ok(values[0] < 515160);
+  assert.ok(values[4] > 515160);
 });
 
 test('el borrador anterior conserva 18 respuestas y requiere reevaluar únicamente la antigua P5', () => {
@@ -132,5 +144,21 @@ test('el caso neutro sigue siendo x = 3 y usa la opción 4 de P5, cuyo rango con
   const state = scenario(3);
   assert.equal(state.answers.P5.option, 4);
   assert.ok(validAnswer(model, state.answers.P5, 'P5'));
-  assert.equal(calculate(model, state).value, 450000);
+  assert.equal(calculate(model, state).value, 515160);
+});
+
+test('actualizar la vigencia conserva las 19 respuestas y comentarios de un borrador 1.1.0', () => {
+  const previous = { ...scenario(3, 'maestria', 'virtual'), version: '1.1.0', name: 'Programa conservado' };
+  previous.answers.CP1.evidence = 'Soporte del programa';
+  previous.answers.P5.evidence = 'Actividades compartidas verificadas';
+  const restored = cleanState(model, previous);
+  assert.equal(restored.version, model.version);
+  assert.equal(restored.name, previous.name);
+  assert.equal(restored.modality, 'virtual');
+  assert.deepEqual(restored.answers, previous.answers);
+  const result = calculate(model, restored);
+  assert.equal(result.answered, 19);
+  assert.equal(result.complete, true);
+  assert.equal(result.base, 504856.8);
+  assert.equal(result.value, 504857);
 });

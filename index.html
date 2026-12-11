@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4c544">
-  <meta name="description" content="Calcula el Valor del Crédito Académico de Posgrado UPTC con 19 preguntas, rangos de valoración y bases por nivel y modalidad del modelo financiero 2026.">
+  <meta name="description" content="Calcula el Valor del Crédito Académico de Posgrado UPTC con 19 preguntas y VBCI proyectados a 2027: datos de 2025 actualizados en 8 % para 2026 y 6 % para 2027.">
   <title>Calculador del VCAP UPTC</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -21,7 +21,7 @@
   <main class="page">
     <section class="intro" aria-labelledby="titulo">
       <div><p class="eyebrow"><span class="status-dot"></span> MODELO DE VALORACIÓN DE VARIABLES</p><h1 id="titulo">Calculador del <span>VCAP.</span></h1><p class="intro-text">Define las condiciones de tu programa y estima el valor de su crédito académico de posgrado.</p></div>
-      <div class="intro-note"><span class="mini-label">UNA DECISIÓN CON FUNDAMENTO</span><p>4 variables <span>·</span> 19 preguntas</p><small>Valores base del modelo financiero · 2026</small></div>
+      <div class="intro-note"><span class="mini-label">UNA DECISIÓN CON FUNDAMENTO</span><p>4 variables <span>·</span> 19 preguntas</p><small>VBCI proyectados · 2027</small></div>
     </section>
     <section class="institutional-strip" aria-label="Identidad de las dependencias de la UPTC">
       <p class="eyebrow">IDENTIDAD INSTITUCIONAL</p>
@@ -34,7 +34,7 @@
     <div id="load-error" class="error-panel" hidden role="alert"></div>
     <div id="application" hidden>
       <section id="programa" class="program-panel panel" aria-labelledby="program-title">
-        <div class="section-title"><span class="step-number">01</span><div><h2 id="program-title">Tu programa</h2><p>El nivel y la modalidad determinan el valor base del crédito.</p></div><span class="year-tag">BASE 2026</span></div>
+        <div class="section-title"><span class="step-number">01</span><div><h2 id="program-title">Tu programa</h2><p>El nivel y la modalidad determinan el valor base del crédito.</p></div><span class="year-tag">BASE 2027</span></div>
         <div class="program-fields">
           <div class="field name-field"><label for="program-name">Nombre del programa</label><input id="program-name" maxlength="180" placeholder="Ej. Maestría en Educación" autocomplete="off"></div>
           <div class="field"><label for="level">Nivel de formación</label><select id="level"></select></div>
@@ -77,13 +77,13 @@
         <div><p class="eyebrow">EL MODELO, EN CLARO</p><h2 id="method-title">De las respuestas<br>al valor del crédito.</h2><p>Se promedian las preguntas de cada variable y se combinan según su peso. Ese puntaje define el ajuste sobre la base de tu programa.</p><p class="formula-main">VCAP = VBCI × g(x)</p></div>
         <div class="method-content"><div class="formula-row"><span>01</span><div><h3>Puntaje ponderado</h3><p>x = 0,20 CP + 0,20 C + 0,30 E + 0,30 P</p></div></div><div class="formula-row"><span>02</span><div><h3>Factor de ajuste</h3><p>Si 1 ≤ x ≤ 3: g(x) = 0,80 + 0,10 × (x − 1)<br>Si 3 &lt; x ≤ 5: g(x) = 1,00 + 0,75 × (x − 3)</p><small>Descuento máximo: 20 %. Incremento máximo: 150 %.</small></div></div><div class="formula-row"><span>03</span><div><h3>Valor por crédito</h3><p>Se multiplica la base por el factor, sin redondeos intermedios. El resultado se redondea al peso más cercano.</p></div></div></div>
       </section>
-      <details class="base-reference panel"><summary>Consultar los 9 valores base por nivel y modalidad <span aria-hidden="true">+</span></summary><div class="table-scroll"><table><caption>VBCI estimado · vigencia base 2026 · pesos colombianos</caption><thead><tr><th scope="col">Nivel de formación</th><th scope="col">Presencial</th><th scope="col">Híbrida</th><th scope="col">Virtual</th></tr></thead><tbody id="base-table"></tbody></table></div><p>Fuente: Documento Técnico Acuerdo Financiero, figura 10. Son las bases estimadas de 2026. No se aplica automáticamente el IAEP de una vigencia posterior.</p></details>
+      <details class="base-reference panel"><summary>Consultar los 9 valores base por nivel y modalidad <span aria-hidden="true">+</span></summary><div class="table-scroll"><table><caption>VBCI proyectado · vigencia 2027 · pesos colombianos</caption><thead><tr><th scope="col">Nivel de formación</th><th scope="col">Presencial</th><th scope="col">Híbrida</th><th scope="col">Virtual</th></tr></thead><tbody id="base-table"></tbody></table></div><p>Referencia: Documento Técnico Acuerdo Financiero, figura 10, con datos de 2025. Proyección solicitada para 2027: VBCI 2025 × 1,08 (2026) × 1,06 (2027) = VBCI 2025 × 1,1448. El aumento acumulado es del 14,48 %. Se conservan los centavos de la base; solo el VCAP final se redondea al peso.</p></details>
       <p class="method-note">Instrumento base: metodología MVV v5, 19 preguntas. P5 valora actividades curriculares compartidas con porcentajes estimados y rangos propios; las otras 18 preguntas conservan los rangos de la tabla 3. Cada respuesta permite ajustar su puntaje mediante un deslizable.</p>
     </div>
     <noscript><p class="error-panel">Activa JavaScript para usar el calculador interactivo.</p></noscript>
   </main>
   <section class="campus-banner" aria-label="Campus de la Universidad Pedagógica y Tecnológica de Colombia"><div><p class="eyebrow">UNIVERSIDAD PEDAGÓGICA Y TECNOLÓGICA DE COLOMBIA</p><h2>Formación posgraduada · UPTC</h2><p>Sede Central · Tunja, Boyacá</p></div><a href="https://www.uptc.edu.co/sitio/portal/sitios/universidad/enl/cam/tunja" target="_blank" rel="noopener">Conoce el campus <span aria-hidden="true">↗</span></a></section>
-  <footer class="site-footer"><span><b>UPTC</b> · Calculador del VCAP</span><span>Modelo financiero de posgrados · Base 2026</span><a href="https://github.com/Wilzard95/Calculador-del-VCAP-UPTC" target="_blank" rel="noopener">Ver proyecto en GitHub ↗</a></footer>
+  <footer class="site-footer"><span><b>UPTC</b> · Calculador del VCAP</span><span>Modelo financiero de posgrados · Base 2027</span><a href="https://github.com/Wilzard95/Calculador-del-VCAP-UPTC" target="_blank" rel="noopener">Ver proyecto en GitHub ↗</a></footer>
   <dialog id="confirm-dialog"><form method="dialog"><p class="eyebrow">EVALUACIÓN DEL PROGRAMA</p><h2 id="dialog-title"></h2><p id="dialog-description"></p><div class="dialog-actions"><button class="button secondary" value="cancel">Cancelar</button><button id="dialog-confirm" class="button primary" value="confirm">Continuar</button></div></form></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 </body>

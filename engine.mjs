@@ -51,8 +51,11 @@ export function calculate(model, state) {
   const numerator = weightedUnits <= 30000 ? 70000 + weightedUnits : 3 * weightedUnits - 50000;
   const denominator = weightedUnits <= 30000 ? 100000 : 40000;
   const factor = numerator / denominator;
+  // Las bases de 2027 incluyen centavos. Operar en centavos enteros conserva
+  // su precisión antes del único redondeo, el del VCAP final al peso.
+  const baseCents = Math.round(base * 100);
   return { base, groups, answered, total, complete, score, factor,
-    value: Math.round(base * numerator / denominator), change: (factor - 1) * 100 };
+    value: Math.round(baseCents * numerator / (100 * denominator)), change: (factor - 1) * 100 };
 }
 
 export function cleanState(model, candidate = {}) {

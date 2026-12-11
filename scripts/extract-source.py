@@ -1,6 +1,7 @@
 """Extrae las 19 rúbricas del instrumento local sin publicar el documento Word."""
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
@@ -42,12 +43,18 @@ for code, override in overrides.items():
     questions[code].update(override)
 
 model = {
-    "version": "1.1.0",
-    "baseYear": 2026,
+    "version": "1.2.0",
+    "baseYear": 2027,
+    "baseUpdate": {
+        "referenceYear": 2025,
+        "adjustments": [{"year": 2026, "rate": 0.08}, {"year": 2027, "rate": 0.06}],
+        "cumulativeFactor": 1.1448,
+        "note": "Proyección solicitada el 11 de diciembre de 2026: datos base de 2025, incremento de 8 % para 2026 y luego de 6 % para 2027, sin redondeos intermedios.",
+    },
     "currency": "COP",
     "sources": {
         "rubric": "MVV_v5_UPTC.docx · tablas 2 y 3 y numerales 3.1 a 3.4",
-        "base": "Documento Técnico Acuerdo Financiero · figura 10 · base estimada 2026",
+        "base": "Documento Técnico Acuerdo Financiero · figura 10 · datos base de 2025, según aclaración del solicitante. Proyección para 2027: VBCI 2025 × 1,08 × 1,06, por instrucción del 11 de diciembre de 2026.",
         "interpretation": "Rangos de la tabla 3, con selección de puntaje en pasos de 0,1 por instrucción del solicitante. Esta instrucción prevalece sobre las referencias contradictorias a puntajes fijos del documento.",
         "adaptation": "P5 fue sustituida por actividades curriculares compartidas, con porcentajes estimados y rangos propios, por instrucción del solicitante el 23 de noviembre de 2026. Las otras 18 preguntas conservan el instrumento MVV v5.",
     },
@@ -70,10 +77,22 @@ model = {
     ],
     "groups": [],
 }
+# Las referencias originales permanecen fijas: reconstruir el modelo no vuelve
+# a incrementar bases que ya fueron actualizadas.
+base_factor = Decimal("1")
+for adjustment in model["baseUpdate"]["adjustments"]:
+    base_factor *= Decimal("1") + Decimal(str(adjustment["rate"]))
+assert base_factor == Decimal(str(model["baseUpdate"]["cumulativeFactor"]))
+for level in model["levels"]:
+    level["referenceBases"] = level["bases"]
+    level["bases"] = {
+        modality: float(Decimal(value) * base_factor)
+        for modality, value in level["referenceBases"].items()
+    }
 for code, label, weight, description, titles in GROUPS:
     items = [dict(questions[f"{code}{i+1}"], title=title) for i, title in enumerate(titles)]
     model["groups"].append({"id": code, "label": label, "weight": weight, "description": description, "questions": items})
 assert len(questions) == 19
 (ROOT / "data").mkdir(exist_ok=True)
-(ROOT / "data/modelo.json").write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print("19 preguntas y 9 valores base extraídos y documentados.")
+(ROOT / "data/modelo.json").write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+print("19 preguntas y 9 VBCI proyectados a 2027: referencia 2025 × 1,08 × 1,06.")
